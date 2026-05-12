@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="節電主婦：おトク額バトル 〜Looop割を狙え〜">
+    <meta name="twitter:description" content="30秒でどれだけ電気代を浮かせられるか！？伝説の「晴れ割（Looop割）」を狙え！">
+    <meta name="twitter:image" content="ここにゲームのスクリーンショットURLを入れると完璧">
+
+    <title>節電主婦：おトク額バトル</title>
+    <style>
+        body { background: #eee; color: #333; font-family: sans-serif; margin: 0; overflow: hidden; touch-action: none; }
+        #game-container { width: 100vw; height: 100vh; display: flex; flex-direction: column; position: relative; }
+        
+        /* ヘッダー */
+        #header { height: 145px; background: #fff; display: grid; grid-template-columns: 1fr 1fr; padding: 10px; border-bottom: 5px solid #4caf50; z-index: 50; }
+        .savings { grid-column: span 2; font-size: 34px; font-weight: bold; color: #2e7d32; text-align: center; }
+        .savings-label { font-size: 14px; color: #666; display: block; margin-bottom: -5px; }
+        .timer { font-size: 18px; color: #666; font-weight: bold; }
+        .actual-bill { text-align: right; font-size: 16px; color: #d32f2f; }
+        #forecast-area { grid-column: span 2; display: flex; align-items: center; justify-content: center; background: #f0f0f0; border-radius: 10px; padding: 5px; margin-top: 5px; border: 1px solid #ddd; }
+        #next-icon { font-size: 24px; margin-right: 15px; }
+        #weather-timer-vessel { flex-grow: 1; height: 10px; background: #ddd; border-radius: 5px; overflow: hidden; max-width: 150px; }
+        #weather-timer-fill { height: 100%; background: #4caf50; width: 100%; transition: width 0.1s linear; }
+        #price-banner { grid-column: span 2; text-align: center; font-size: 18px; font-weight: bold; padding: 3px; border-radius: 5px; margin-top: 5px; }
+
+        /* ステージ */
+        #stage { flex-grow: 1; position: relative; overflow: hidden; background: #fff; transition: 0.3s; }
+        
+        /* 巨大天候マーク */
+        #center-weather { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 280px; opacity: 0.15; pointer-events: none; z-index: 1; }
+
+        /* 晴れ割フィーバー演出 */
+        .fever-mode { animation: fever-bg 0.15s infinite; border: 12px solid #ff1744 !important; box-sizing: border-box; }
+        @keyframes fever-bg { 0% { background: #fffde7; } 50% { background: #fff59d; } 100% { background: #fffde7; } }
+
+        /* キャラクター */
+        /* 主婦キャラは左下に配置 */
+        #housewife { position: absolute; bottom: 10px; left: 10px; font-size: 90px; z-index: 100; pointer-events: none; }
+        #bubble { position: absolute; bottom: 110px; left: 20px; background: white; border: 3px solid #333; padding: 8px 15px; border-radius: 20px; font-weight: bold; display: none; z-index: 101; font-size: 14px; }
+
+        /* Looopロゴ（右下に固定表示） */
+        .looop-logo { position: absolute; bottom: 10px; right: 10px; width: 150px; height: auto; z-index: 1000; pointer-events: none; }
+
+        /* 家事アイコン */
+        .task { 
+            position: absolute; width: 100px; height: 120px; z-index: 10; background: #fff; border: 3px solid #333; border-radius: 15px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 6px 0 #999;
+        }
+        .task-icon { font-size: 40px; }
+        .task-info { font-size: 13px; font-weight: bold; color: #d32f2f; margin-top: 2px; }
+        .task-timer-bar { width: 80%; height: 8px; background: #eee; border-radius: 4px; margin-top: 8px; overflow: hidden; }
+        .task-timer-fill { height: 100%; background: #4caf50; width: 100%; }
+
+        /* 演出 */
+        .pop-text { position: absolute; font-size: 32px; font-weight: bold; z-index: 150; pointer-events: none; animation: upfade 0.8s forwards; text-shadow: 2px 2px 0 #fff; }
+        @keyframes upfade { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-120px); opacity: 0; } }
+
+        /* オーバーレイと結果画面 */
+        #overlay, #result-screen { position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.98); z-index:200; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align: center; }
+        .btn { padding: 20px 60px; font-size: 26px; border-radius: 40px; background:#4caf50; color: white; border:none; font-weight:bold; box-shadow: 0 6px 0 #2e7d32; cursor:pointer; margin-top:10px; }
+    </style>
+</head>
+<body>
+
+<div id="overlay">
+    <h1 style="color:#2e7d32; font-size: 30px;">節電主婦のソーラー大作戦<br>〜Looop割を狙え〜</h1>
+    <p style="font-weight: bold; color: #444; padding: 0 20px; line-height: 1.6;">
+        「全部40円」で家事をした場合と比べて、<br>
+        Looop割を使いこなして<b>どれだけ節約できたか</b>を競うわ！<br><br>
+        放置（強制精算40円）するとおトク額が全然増えないの。<br>
+        晴れ割(10円)を狙って、ガッツリ浮かせなさい！
+    </p>
+    <button class="btn" onclick="startGame()">おトクを目指す！</button>
+</div>
+
+<div id="result-screen" style="display:none;">
+    <h2 style="color:#2e7d32">結果発表！</h2>
+    <p>合計おトク額</p>
+    <h1 id="res-savings" style="font-size:60px; color:#f44336; margin:10px 0;">￥0</h1>
+    <p id="res-rank" style="font-weight:bold; font-size:20px;"></p>
+    <button class="btn" style="background:#000;" id="share-btn">結果をXでシェア</button>
+    <button class="btn" style="background:#888; font-size:16px; padding:10px 30px;" onclick="location.reload()">もう一度遊ぶ</button>
+</div>
+
+<div id="game-container">
+    <div id="header">
+        <div class="savings"><span class="savings-label">現在の累計おトク額</span>￥<span id="savings-val">0</span></div>
+        <div class="timer">残り <span id="time-val">30</span>s</div>
+        <div class="actual-bill">実質: ￥<span id="bill-val">0</span></div>
+        <div id="forecast-area"><span id="next-icon">☀️</span><div id="weather-timer-vessel"><div id="weather-timer-fill"></div></div></div>
+        <div id="price-banner">準備中...</div>
+    </div>
+    <div id="stage">
+        <div id="center-weather">☀️</div>
+        <div id="bubble"></div>
+        <div id="housewife">👩</div>
+        <img class="looop-logo" src="image_3.png" alt="Looopでんき ロゴ">
+    </div>
+</div>
+
+<script>
+    let actualBill = 0, standardBill = 0, timeLeft = 30, gameActive = false, currentPrice = 20, nextWeatherIndex = 1, weatherTimeLeft = 3, hareWariCounter = 0;
+    const stage = document.getElementById("stage"), weatherIcon = document.getElementById("center-weather"), nextIcon = document.getElementById("next-icon"), priceBanner = document.getElementById("price-banner"), weatherTimerFill = document.getElementById("weather-timer-fill"), housewife = document.getElementById("housewife"), bubble = document.getElementById("bubble");
+    const weatherTypes = [{ name: "晴れ割", price: 10, icon: "🔆", bg: "#FFF9C4", banner: "#FF1744" },{ name: "晴れ", price: 20, icon: "☀️", bg: "#FFF9C4", banner: "#FFEB3B" },{ name: "曇り", price: 30, icon: "☁️", bg: "#f0f0f0", banner: "#B0BEC5" },{ name: "雨", price: 40, icon: "☔", bg: "#E3F2FD", banner: "#1E88E5" }];
+    const taskTypes = [{ icon: "🧺", watts: 800, duration: 8000 },{ icon: "🍚", watts: 500, duration: 7000 },{ icon: "🧹", watts: 300, duration: 6000 }];
+
+    function startGame() { document.getElementById("overlay").style.display = "none"; gameActive = true; updateWeather(); gameLoop(); spawnTask(); }
+    function updateWeather() {
+        if (!gameActive) return;
+        const current = weatherTypes[nextWeatherIndex];
+        currentPrice = current.price;
+        weatherIcon.innerText = current.icon;
+        stage.classList.remove("fever-mode");
+        if (current.price === 10) { stage.classList.add("fever-mode"); priceBanner.innerText = `✨ Looop割 10円！稼ぎ時よ！ ✨`; priceBanner.style.background = "#FF1744"; priceBanner.style.color = "white"; setHousewife("🤩", "今！一気におトクにするわよ！"); hareWariCounter = 0; }
+        else { stage.style.background = current.bg; priceBanner.style.background = current.banner; priceBanner.innerText = `${current.icon} ${current.name} (${current.price}円/Wh)`; priceBanner.style.color = current.price === 40 ? "white" : "black"; setHousewife(current.price === 40 ? "😨" : "😊", current.price === 40 ? "雨は損ね..." : "やりくりチャンス！"); hareWariCounter++; }
+        if (30-timeLeft > 5 && (hareWariCounter >= 4 || Math.random() < 0.3)) nextWeatherIndex = 0;
+        else { let r = Math.random(); if (r < 0.5) nextWeatherIndex = 1; else if (r < 0.8) nextWeatherIndex = 2; else nextWeatherIndex = 3; }
+        nextIcon.innerText = weatherTypes[nextWeatherIndex].icon; weatherTimeLeft = 3.0;
+    }
+    function gameLoop() {
+        if (!gameActive) return;
+        timeLeft -= 0.1; document.getElementById("time-val").innerText = Math.ceil(Math.max(0, timeLeft));
+        weatherTimeLeft -= 0.1; weatherTimerFill.style.width = (weatherTimeLeft / 3.0 * 100) + "%";
+        if (weatherTimeLeft <= 0) updateWeather();
+        if (timeLeft <= 0) endGame(); else setTimeout(gameLoop, 100);
+    }
+    function spawnTask() {
+        if (!gameActive) return;
+        const type = taskTypes[Math.floor(Math.random() * taskTypes.length)];
+        const taskEl = document.createElement("div"); taskEl.className = "task";
+        taskEl.style.left = (Math.random() * 70 + 10) + "%"; taskEl.style.top = (Math.random() * 60 + 10) + "%"; // 位置調整
+        taskEl.innerHTML = `<div class="task-icon">${type.icon}</div><div class="task-info">${type.watts}Wh</div><div class="task-timer-bar"><div class="task-timer-fill"></div></div>`;
+        let start = Date.now();
+        const timer = setInterval(() => {
+            let progress = 1 - (Date.now() - start) / type.duration;
+            const fill = taskEl.querySelector(".task-timer-fill"); if(fill) fill.style.width = (progress * 100) + "%";
+            if (progress <= 0) { clearInterval(timer); if (taskEl.parentNode) { processWork(type.watts, 40, true, taskEl.offsetLeft, taskEl.offsetTop); taskEl.remove(); } }
+        }, 50);
+        taskEl.onclick = () => { clearInterval(timer); processWork(type.watts, currentPrice, false, taskEl.offsetLeft, taskEl.offsetTop); taskEl.remove(); };
+        stage.appendChild(taskEl);
+        setTimeout(spawnTask, 600 + Math.random() * 500);
+    }
+    function setHousewife(face, text) {
+        housewife.innerText = face;
+        bubble.innerText = text;
+        bubble.style.display = "block";
+        setTimeout(() => { if(gameActive) bubble.style.display = "none"; }, 1200);
+    }
+    function processWork(watts, price, isPenalty, x, y) {
+        const sCost = Math.floor((watts / 100) * 40), aCost = Math.floor((watts / 100) * price);
+        standardBill += sCost; actualBill += aCost;
+        document.getElementById("bill-val").innerText = actualBill.toLocaleString();
+        document.getElementById("savings-val").innerText = (standardBill - actualBill).toLocaleString();
+        const pop = document.createElement("div"); pop.className = "pop-text"; pop.style.left = x + "px"; pop.style.top = y + "px";
+        if (isPenalty) { pop.style.color = "#ff1744"; pop.innerText = `おトク￥0！`; }
+        else { const gain = sCost - aCost; pop.style.color = gain > 100 ? "#ffeb3b" : "#4caf50"; pop.innerText = `￥${gain}浮いた！`; if (gain > 100) housewife.style.transform = "scale(1.3)"; setTimeout(()=>housewife.style.transform="scale(1)", 200); }
+        stage.appendChild(pop);
+        pop.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-120px)", opacity: 0 }], 800).onfinish = () => pop.remove();
+    }
+    function endGame() {
+        gameActive = false;
+        const savings = standardBill - actualBill;
+        let rank = savings >= 2000 ? "S (神・やりくり主婦)" : savings >= 1500 ? "A (節約の達人)" : savings >= 1000 ? "B (やりくり上手)" : "C (修行不足)";
+        document.getElementById("res-savings").innerText = `￥${savings}`;
+        document.getElementById("res-rank").innerText = `評価ランク: ${rank}`;
+        document.getElementById("result-screen").style.display = "flex";
+        
+        const tweetText = encodeURIComponent(`【節電主婦：おトク額バトル】\n私のやりくりおトク額は【￥${savings}】！！\n評価ランク：${rank}\nLooop割を使いこなしてやりくり成功！\nあなたもおトク度を競え！\n`);
+        document.getElementById("share-btn").onclick = () => { window.open(`https://twitter.com/intent/tweet?text=${tweetText}&url=${encodeURIComponent(window.location.href)}`); };
+    }
+</script>
+</body>
+</html>
